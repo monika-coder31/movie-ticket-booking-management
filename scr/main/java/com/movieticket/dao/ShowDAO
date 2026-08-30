@@ -1,0 +1,40 @@
+package com.movieticket.dao;
+
+import com.movieticket.config.DBConnection;
+import com.movieticket.model.Show;
+import java.sql.*;
+import java.util.*;
+
+public class ShowDAO {
+    public List<Show> findAll() throws SQLException {
+        List<Show> list = new ArrayList<>();
+        String sql = "SELECT s.*,m.title FROM shows s JOIN movies m ON s.movie_id=m.movie_id ORDER BY s.show_date,s.show_time";
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement p = c.prepareStatement(sql);
+             ResultSet r = p.executeQuery()) {
+            while (r.next()) {
+                list.add(new Show(r.getInt("show_id"), r.getString("title"),
+                    r.getDate("show_date").toLocalDate(),
+                    r.getTime("show_time").toLocalTime(),
+                    r.getString("screen_name"), r.getDouble("ticket_price")));
+            }
+        }
+        return list;
+    }
+
+    public Show findById(int id) throws SQLException {
+        String sql = "SELECT s.*,m.title FROM shows s JOIN movies m ON s.movie_id=m.movie_id WHERE s.show_id=?";
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement p = c.prepareStatement(sql)) {
+            p.setInt(1,id);
+            try (ResultSet r = p.executeQuery()) {
+                if (r.next())
+                    return new Show(r.getInt("show_id"),r.getString("title"),
+                        r.getDate("show_date").toLocalDate(),
+                        r.getTime("show_time").toLocalTime(),
+                        r.getString("screen_name"),r.getDouble("ticket_price"));
+            }
+        }
+        return null;
+    }
+}
