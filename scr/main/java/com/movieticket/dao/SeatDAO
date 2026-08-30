@@ -1,0 +1,23 @@
+package com.movieticket.dao;
+
+import com.movieticket.config.DBConnection;
+import com.movieticket.model.Seat;
+import java.sql.*;
+import java.util.*;
+
+public class SeatDAO {
+    public List<Seat> findByShowId(int showId) throws SQLException {
+        List<Seat> list = new ArrayList<>();
+        String sql = "SELECT * FROM seats WHERE show_id=? ORDER BY seat_id";
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement p = c.prepareStatement(sql)) {
+            p.setInt(1,showId);
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next())
+                    list.add(new Seat(r.getInt("seat_id"),r.getInt("show_id"),
+                        r.getString("seat_number"),r.getString("status")));
+            }
+        }
+        return list;
+    }
+}
