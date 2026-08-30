@@ -1,0 +1,28 @@
+package com.movieticket.model;
+
+import java.time.*;
+
+public class Show {
+    private int showId;
+    private String movieTitle, screenName;
+    private LocalDate showDate;
+    private LocalTime showTime;
+    private double ticketPrice;
+
+    public Show(int showId, String movieTitle, LocalDate showDate,
+                LocalTime showTime, String screenName, double ticketPrice) {
+        this.showId = showId;
+        this.movieTitle = movieTitle;
+        this.showDate = showDate;
+        this.showTime = showTime;
+        this.screenName = screenName;
+        this.ticketPrice = ticketPrice;
+    }
+
+    public int getShowId() { return showId; }
+    public String getMovieTitle() { return movieTitle; }
+    public LocalDate getShowDate() { return showDate; }
+    public LocalTime getShowTime() { return showTime; }
+    public String getScreenName() { return screenName; }
+    public double getTicketPrice() { return ticketPrice; }
+}
