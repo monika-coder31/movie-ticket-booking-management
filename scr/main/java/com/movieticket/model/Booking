@@ -1,0 +1,21 @@
+package com.movieticket.model;
+
+public class Booking {
+    private int bookingId;
+    private String customerName, movieTitle, seatNumber, status;
+
+    public Booking(int bookingId, String customerName, String movieTitle,
+                   String seatNumber, String status) {
+        this.bookingId = bookingId;
+        this.customerName = customerName;
+        this.movieTitle = movieTitle;
+        this.seatNumber = seatNumber;
+        this.status = status;
+    }
+
+    public int getBookingId() { return bookingId; }
+    public String getCustomerName() { return customerName; }
+    public String getMovieTitle() { return movieTitle; }
+    public String getSeatNumber() { return seatNumber; }
+    public String getStatus() { return status; }
+}
