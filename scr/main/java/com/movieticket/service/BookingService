@@ -1,0 +1,22 @@
+package com.movieticket.service;
+
+import com.movieticket.dao.*;
+import com.movieticket.model.*;
+import java.sql.SQLException;
+import java.util.List;
+
+public class BookingService {
+    private final BookingDAO bookingDAO=new BookingDAO();
+    private final SeatDAO seatDAO=new SeatDAO();
+    private final ShowDAO showDAO=new ShowDAO();
+
+    public List<Seat> getSeats(int showId)throws SQLException { return seatDAO.findByShowId(showId); }
+    public Show getShow(int showId)throws SQLException { return showDAO.findById(showId); }
+    public int book(String name,String phone,int showId,int seatId)throws SQLException {
+        if(name==null||name.isBlank()) throw new IllegalArgumentException("Name cannot be empty.");
+        if(phone==null||phone.isBlank()) throw new IllegalArgumentException("Phone cannot be empty.");
+        return bookingDAO.createBooking(name.trim(),phone.trim(),showId,seatId);
+    }
+    public void cancel(int id)throws SQLException { bookingDAO.cancelBooking(id); }
+    public List<Booking> getBookings()throws SQLException { return bookingDAO.findAll(); }
+}
