@@ -1,0 +1,98 @@
+package com.movieticket.dao;
+
+import com.movieticket.config.DBConnection;
+import com.movieticket.model.Booking;
+import java.sql.*;
+import java.util.*;
+
+public class BookingDAO {
+    public int createBooking(String name,String phone,int showId,int seatId) throws SQLException {
+        String lock = "SELECT status FROM seats WHERE seat_id=? AND show_id=? FOR UPDATE";
+        String update = "UPDATE seats SET status='BOOKED' WHERE seat_id=? AND show_id=? AND status='AVAILABLE'";
+        String insert = "INSERT INTO bookings(customer_name,customer_phone,show_id,seat_id) VALUES(?,?,?,?)";
+
+        try (Connection c=DBConnection.getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                try (PreparedStatement p=c.prepareStatement(lock)) {
+                    p.setInt(1,seatId); p.setInt(2,showId);
+                    try(ResultSet r=p.executeQuery()) {
+                        if(!r.next()) throw new SQLException("Seat not found for this show.");
+                        if(!"AVAILABLE".equals(r.getString("status")))
+                            throw new SQLException("Seat is already booked.");
+                    }
+                }
+                try(PreparedStatement p=c.prepareStatement(update)) {
+                    p.setInt(1,seatId); p.setInt(2,showId);
+                    if(p.executeUpdate()!=1) throw new SQLException("Seat could not be reserved.");
+                }
+                int id;
+                try(PreparedStatement p=c.prepareStatement(insert,Statement.RETURN_GENERATED_KEYS)) {
+                    p.setString(1,name); p.setString(2,phone); p.setInt(3,showId); p.setInt(4,seatId);
+                    p.executeUpdate();
+                    try(ResultSet r=p.getGeneratedKeys()) {
+                        if(!r.next()) throw new SQLException("Booking ID not generated.");
+                        id=r.getInt(1);
+                    }
+                }
+                c.commit();
+                return id;
+            } catch(SQLException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+
+    public List<Booking> findAll() throws SQLException {
+        List<Booking> list=new ArrayList<>();
+        String sql="SELECT b.booking_id,b.customer_name,m.title,se.seat_number,b.status " +
+                   "FROM bookings b JOIN shows s ON b.show_id=s.show_id " +
+                   "JOIN movies m ON s.movie_id=m.movie_id " +
+                   "JOIN seats se ON b.seat_id=se.seat_id ORDER BY b.booking_id DESC";
+        try(Connection c=DBConnection.getConnection();
+            PreparedStatement p=c.prepareStatement(sql);
+            ResultSet r=p.executeQuery()) {
+            while(r.next()) list.add(new Booking(r.getInt("booking_id"),
+                r.getString("customer_name"),r.getString("title"),
+                r.getString("seat_number"),r.getString("status")));
+        }
+        return list;
+    }
+
+    public void cancelBooking(int bookingId) throws SQLException {
+        String find="SELECT seat_id,status FROM bookings WHERE booking_id=? FOR UPDATE";
+        String cancel="UPDATE bookings SET status='CANCELLED' WHERE booking_id=? AND status='CONFIRMED'";
+        String release="UPDATE seats SET status='AVAILABLE' WHERE seat_id=?";
+
+        try(Connection c=DBConnection.getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                int seatId;
+                try(PreparedStatement p=c.prepareStatement(find)) {
+                    p.setInt(1,bookingId);
+                    try(ResultSet r=p.executeQuery()) {
+                        if(!r.next()) throw new SQLException("Booking not found.");
+                        if(!"CONFIRMED".equals(r.getString("status")))
+                            throw new SQLException("Booking is already cancelled.");
+                        seatId=r.getInt("seat_id");
+                    }
+                }
+                try(PreparedStatement p=c.prepareStatement(cancel)) {
+                    p.setInt(1,bookingId); p.executeUpdate();
+                }
+                try(PreparedStatement p=c.prepareStatement(release)) {
+                    p.setInt(1,seatId); p.executeUpdate();
+                }
+                c.commit();
+            } catch(SQLException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        }
+    }
+}
