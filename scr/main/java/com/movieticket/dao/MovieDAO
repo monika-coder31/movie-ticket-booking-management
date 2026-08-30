@@ -1,0 +1,23 @@
+package com.movieticket.dao;
+
+import com.movieticket.config.DBConnection;
+import com.movieticket.model.Movie;
+import java.sql.*;
+import java.util.*;
+
+public class MovieDAO {
+    public List<Movie> findAll() throws SQLException {
+        List<Movie> list = new ArrayList<>();
+        String sql = "SELECT * FROM movies ORDER BY movie_id";
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement p = c.prepareStatement(sql);
+             ResultSet r = p.executeQuery()) {
+            while (r.next()) {
+                list.add(new Movie(r.getInt("movie_id"), r.getString("title"),
+                    r.getString("genre"), r.getInt("duration_minutes"),
+                    r.getString("language"), r.getDouble("rating")));
+            }
+        }
+        return list;
+    }
+}
